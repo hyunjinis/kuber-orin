@@ -185,6 +185,9 @@ func (m *kubeGenericRuntimeManager) startContainer(ctx context.Context, podSandb
 		return msg, err
 	}
 
+	// PACE: record the container's image size in /proc/oslab.
+	m.paceRecordImageSize(ctx, podSandboxID, pod, container, imageRef)
+
 	// Step 2: create the container.
 	// For a new container, the RestartCount should be 0
 	restartCount := 0

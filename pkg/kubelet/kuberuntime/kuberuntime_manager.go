@@ -1211,6 +1211,9 @@ func (m *kubeGenericRuntimeManager) SyncPod(ctx context.Context, pod *v1.Pod, po
 			podIPs = m.determinePodSandboxIPs(pod.Namespace, pod.Name, resp.GetStatus())
 			klog.V(4).InfoS("Determined the ip for pod after sandbox changed", "IPs", podIPs, "pod", klog.KObj(pod))
 		}
+
+		// PACE: apply manually configured limits (pod annotations), if any.
+		m.paceApplyAnnotations(ctx, podSandboxID, pod)
 	}
 
 	// the start containers routines depend on pod ip(as in primary pod ip)
