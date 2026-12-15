@@ -30,6 +30,7 @@ const (
 	NodeResourcesFit                = "NodeResourcesFit"
 	NodeUnschedulable               = "NodeUnschedulable"
 	NodeVolumeLimits                = "NodeVolumeLimits"
+	PaceBandwidth                   = "PaceBandwidth"
 	AzureDiskLimits                 = "AzureDiskLimits"
 	CinderLimits                    = "CinderLimits"
 	EBSLimits                       = "EBSLimits"
