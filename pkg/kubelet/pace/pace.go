@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package pace writes per-container information to the /proc/oslab
-// interface of the PACE Driver (net/bridge/pace in the qCon Orin kernel).
+// interface of the PACE Driver (net/bridge/pace in the PACE Orin kernel).
 //
 // The PACE Driver creates /proc/oslab/vif<N> when a pod's host-side veth
 // joins the container bridge (cni0) and exposes the interface name in
