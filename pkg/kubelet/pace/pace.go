@@ -14,14 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package pace writes per-container information to the /proc/oslab
-// interface of the PACE Driver (net/bridge/pace in the PACE Orin kernel).
-//
-// The PACE Driver creates /proc/oslab/vif<N> when a pod's host-side veth
-// joins the container bridge (cni0) and exposes the interface name in
-// /proc/oslab/vif<N>/ifname. kubelet writes values only for the pods it
-// manages, and finds a pod's vif by its host-side interface name, never by
-// counting pods.
 package pace
 
 import (
@@ -37,12 +29,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
-// ProcRoot is the root of the PACE Driver's /proc interface.
 const ProcRoot = "/proc/oslab"
 
-// Pod annotations for configuring a container by hand (for testing without
-// the Priority Mapper). min_rate and max_rate are in 1/1000 of the
-// link capacity.
 const (
 	AnnotationWeight  = "example.com/weight"
 	AnnotationMinRate = "example.com/min_rate"
@@ -60,14 +48,11 @@ var limitEntries = []struct{ annotation, entry string }{
 	{AnnotationMaxRate, "max_rate"},
 }
 
-// Enabled reports whether the PACE Driver is loaded on this node.
 func Enabled() bool {
 	_, err := os.Stat(ProcRoot)
 	return err == nil
 }
 
-// FindVif returns the /proc/oslab/vif<N> directory whose ifname entry
-// equals ifname.
 func FindVif(ifname string) (string, error) {
 	entries, err := os.ReadDir(ProcRoot)
 	if err != nil {
@@ -89,8 +74,6 @@ func FindVif(ifname string) (string, error) {
 	return "", fmt.Errorf("no vif for interface %q under %s", ifname, ProcRoot)
 }
 
-// writeEntry writes value to an existing /proc entry (dir/entry). procfs entries cannot
-// be created or truncated, so the file is opened write-only.
 func writeEntry(dir, entry, value string) error {
 	f, err := os.OpenFile(filepath.Join(dir, entry), os.O_WRONLY, 0)
 	if err != nil {
@@ -104,7 +87,6 @@ func writeEntry(dir, entry, value string) error {
 	return cerr
 }
 
-// SetImageSize writes a container's image size (bytes) to its vif.
 func SetImageSize(vifDir string, size int64) error {
 	if size < 0 {
 		return fmt.Errorf("invalid image size %d", size)
@@ -112,7 +94,6 @@ func SetImageSize(vifDir string, size int64) error {
 	return writeEntry(vifDir, "image_size", strconv.FormatInt(size, 10))
 }
 
-// HasLimitAnnotations reports whether any manual PACE annotation is set.
 func HasLimitAnnotations(annotations map[string]string) bool {
 	for _, l := range limitEntries {
 		if _, ok := annotations[l.annotation]; ok {
@@ -122,8 +103,6 @@ func HasLimitAnnotations(annotations map[string]string) bool {
 	return false
 }
 
-// SetLimitsFromAnnotations writes each PACE annotation present on the pod
-// to the matching entry of the vif.
 func SetLimitsFromAnnotations(vifDir string, annotations map[string]string) error {
 	var errs []error
 	for _, l := range limitEntries {

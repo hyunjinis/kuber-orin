@@ -30,8 +30,6 @@ import (
 	"k8s.io/kubernetes/pkg/kubelet/pace"
 )
 
-// sandboxVerboseInfo is the part of containerd's verbose PodSandboxStatus
-// ("info" key) that PACE needs: the CNI result of the sandbox.
 type sandboxVerboseInfo struct {
 	CNIResult *struct {
 		Interfaces map[string]*struct {
@@ -40,10 +38,6 @@ type sandboxVerboseInfo struct {
 	} `json:"cniResult"`
 }
 
-// paceHostInterface returns the host-side interface of a pod sandbox, i.e.
-// the bridge port that the PACE Driver tracks as a vif. It is read from the
-// CNI result reported by the runtime: the host-side veth is the interface
-// without a sandbox (netns) that is enslaved to a bridge.
 func (m *kubeGenericRuntimeManager) paceHostInterface(ctx context.Context, podSandboxID string) (string, error) {
 	resp, err := m.runtimeService.PodSandboxStatus(ctx, podSandboxID, true)
 	if err != nil {
@@ -64,7 +58,6 @@ func (m *kubeGenericRuntimeManager) paceHostInterface(ctx context.Context, podSa
 		if iface == nil || iface.Sandbox != "" {
 			continue
 		}
-		// Skip the bridge itself (e.g. cni0); keep only bridge ports.
 		if _, err := os.Stat(filepath.Join("/sys/class/net", name, "brport")); err == nil {
 			return name, nil
 		}
@@ -72,13 +65,10 @@ func (m *kubeGenericRuntimeManager) paceHostInterface(ctx context.Context, podSa
 	return "", fmt.Errorf("no host-side bridge port in CNI result of sandbox %s", podSandboxID)
 }
 
-// paceManaged reports whether kubelet writes PACE values for a pod: every
-// pod on the pod network except system pods (kube-system).
 func paceManaged(pod *v1.Pod) bool {
 	return !pod.Spec.HostNetwork && pod.Namespace != metav1.NamespaceSystem && pace.Enabled()
 }
 
-// paceVifForSandbox returns the /proc/oslab/vif<N> directory of a sandbox.
 func (m *kubeGenericRuntimeManager) paceVifForSandbox(ctx context.Context, podSandboxID string) (string, error) {
 	ifname, err := m.paceHostInterface(ctx, podSandboxID)
 	if err != nil {
@@ -87,7 +77,6 @@ func (m *kubeGenericRuntimeManager) paceVifForSandbox(ctx context.Context, podSa
 	return pace.FindVif(ifname)
 }
 
-// getImageSize returns the image size the runtime reports for an image.
 func (m *kubeGenericRuntimeManager) getImageSize(ctx context.Context, image string) (int64, error) {
 	resp, err := m.imageService.ImageStatus(ctx, &runtimeapi.ImageSpec{Image: image}, false)
 	if err != nil {
@@ -99,8 +88,6 @@ func (m *kubeGenericRuntimeManager) getImageSize(ctx context.Context, image stri
 	return int64(resp.GetImage().GetSize_()), nil
 }
 
-// isRegularContainer reports whether c is one of the pod's app containers
-// (not an init or ephemeral container).
 func isRegularContainer(pod *v1.Pod, c *v1.Container) bool {
 	for i := range pod.Spec.Containers {
 		if pod.Spec.Containers[i].Name == c.Name {
@@ -110,8 +97,6 @@ func isRegularContainer(pod *v1.Pod, c *v1.Container) bool {
 	return false
 }
 
-// paceRecordImageSize writes the container's image size to the image_size
-// entry of the pod's vif. Errors are logged and never block the container.
 func (m *kubeGenericRuntimeManager) paceRecordImageSize(ctx context.Context, podSandboxID string, pod *v1.Pod, container *v1.Container, imageRef string) {
 	if !paceManaged(pod) || !isRegularContainer(pod, container) {
 		return
@@ -140,8 +125,6 @@ func (m *kubeGenericRuntimeManager) paceRecordImageSize(ctx context.Context, pod
 	klog.InfoS("PACE: wrote image size", "pod", klog.KObj(pod), "container", container.Name, "image", container.Image, "vif", vif, "imageSize", size)
 }
 
-// paceApplyAnnotations writes manually configured limits (pod annotations,
-// for testing without the Priority Mapper) to the pod's vif.
 func (m *kubeGenericRuntimeManager) paceApplyAnnotations(ctx context.Context, podSandboxID string, pod *v1.Pod) {
 	if !paceManaged(pod) || !pace.HasLimitAnnotations(pod.Annotations) {
 		return
