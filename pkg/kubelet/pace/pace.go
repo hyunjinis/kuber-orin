@@ -27,10 +27,14 @@ package pace
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
+
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // ProcRoot is the root of the PACE Driver's /proc interface.
@@ -43,6 +47,11 @@ const (
 	AnnotationWeight  = "example.com/weight"
 	AnnotationMinRate = "example.com/min_rate"
 	AnnotationMaxRate = "example.com/max_rate"
+)
+
+const (
+	AnnotationBandwidth = "pace/bandwidth"
+	AnnotationLatency   = "pace/latency"
 )
 
 var limitEntries = []struct{ annotation, entry string }{
@@ -128,6 +137,33 @@ func SetLimitsFromAnnotations(vifDir string, annotations map[string]string) erro
 			continue
 		}
 		if err := writeEntry(vifDir, l.entry, v); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func HasTargetAnnotations(annotations map[string]string) bool {
+	_, bw := annotations[AnnotationBandwidth]
+	_, lat := annotations[AnnotationLatency]
+	return bw || lat
+}
+
+func SetTargetsFromAnnotations(vifDir string, annotations map[string]string) error {
+	var errs []error
+	if v, ok := annotations[AnnotationBandwidth]; ok {
+		q, err := resource.ParseQuantity(strings.TrimSpace(v))
+		if err != nil || q.Sign() < 0 {
+			errs = append(errs, fmt.Errorf("annotation %s=%q: invalid bandwidth", AnnotationBandwidth, v))
+		} else if err := writeEntry(vifDir, "bandwidth", strconv.FormatInt(q.ScaledValue(resource.Mega), 10)); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if v, ok := annotations[AnnotationLatency]; ok {
+		latency, err := time.ParseDuration(strings.TrimSpace(v))
+		if err != nil || latency <= 0 {
+			errs = append(errs, fmt.Errorf("annotation %s=%q: invalid latency", AnnotationLatency, v))
+		} else if err := writeEntry(vifDir, "latency", strconv.FormatInt(int64(math.Ceil(float64(latency)/float64(time.Millisecond))), 10)); err != nil {
 			errs = append(errs, err)
 		}
 	}
