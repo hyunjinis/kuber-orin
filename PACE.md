@@ -24,7 +24,7 @@ git diff 9d9e08b -- pkg/kubelet
 2. kubelet은 관리 대상 Pod에 대해 다음을 처리합니다. 관리 대상은 Pod 네트워크를 쓰고(hostNetwork 아님) namespace가 `kube-system`이 아닌 Pod입니다.
    - containerd의 verbose PodSandboxStatus(CNI 결과)에서 Pod의 호스트 쪽 veth 이름을 찾습니다.
    - `ifname`이 같은 vif에 이미지 크기를 씁니다.
-3. annotation `example.com/weight`, `example.com/min_credit`, `example.com/max_credit`이 있으면 같은 vif에 씁니다. Priority Mapper 없이 수동으로 테스트할 때 사용합니다.
+3. annotation `example.com/weight`, `example.com/min_rate`, `example.com/max_rate`이 있으면 같은 vif에 씁니다. Priority Mapper 없이 수동으로 테스트할 때 사용합니다.
 
 ## 빌드 및 교체 (Jetson, linux/arm64)
 

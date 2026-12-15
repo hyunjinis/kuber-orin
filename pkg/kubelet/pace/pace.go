@@ -37,18 +37,18 @@ import (
 const ProcRoot = "/proc/oslab"
 
 // Pod annotations for configuring a container by hand (for testing without
-// the Priority Mapper). min_credit and max_credit are percentages of the
+// the Priority Mapper). min_rate and max_rate are in 1/1000 of the
 // link capacity.
 const (
-	AnnotationWeight    = "example.com/weight"
-	AnnotationMinCredit = "example.com/min_credit"
-	AnnotationMaxCredit = "example.com/max_credit"
+	AnnotationWeight  = "example.com/weight"
+	AnnotationMinRate = "example.com/min_rate"
+	AnnotationMaxRate = "example.com/max_rate"
 )
 
 var limitEntries = []struct{ annotation, entry string }{
 	{AnnotationWeight, "weight"},
-	{AnnotationMinCredit, "min_credit"},
-	{AnnotationMaxCredit, "max_credit"},
+	{AnnotationMinRate, "min_rate"},
+	{AnnotationMaxRate, "max_rate"},
 }
 
 // Enabled reports whether the PACE Driver is loaded on this node.
