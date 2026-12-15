@@ -126,6 +126,13 @@ func (m *kubeGenericRuntimeManager) paceRecordImageSize(ctx context.Context, pod
 		klog.ErrorS(err, "PACE: failed to find vif", "pod", klog.KObj(pod), "podSandboxID", podSandboxID)
 		return
 	}
+	if pace.HasTargetAnnotations(pod.Annotations) {
+		if err := pace.SetTargetsFromAnnotations(vif, pod.Annotations); err != nil {
+			klog.ErrorS(err, "PACE: failed to write targets", "pod", klog.KObj(pod), "vif", vif)
+		} else {
+			klog.InfoS("PACE: wrote targets", "pod", klog.KObj(pod), "vif", vif, "bandwidth", pod.Annotations[pace.AnnotationBandwidth], "latency", pod.Annotations[pace.AnnotationLatency])
+		}
+	}
 	if err := pace.SetImageSize(vif, size); err != nil {
 		klog.ErrorS(err, "PACE: failed to write image size", "pod", klog.KObj(pod), "vif", vif)
 		return
